@@ -38,6 +38,8 @@ import androidx.core.content.ContextCompat
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.map
+import android.widget.Toast
+import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -92,6 +94,7 @@ class MainActivity:ComponentActivity(){
     var selected by rememberSaveable { mutableStateOf("") }
     val progress by ctx.store.data.map { (it[XP]?:0) to (it[DONE]?: emptySet()) }.collectAsState(initial=0 to emptySet())
     val mix by ctx.store.data.map { Mix(it[EGY]?:75,it[MOR]?:0,it[ALG]?:0,it[TUN]?:0) }.collectAsState(initial=Mix())
+    var user by remember { mutableStateOf(LisanAuth.currentUser()) }
     val xp=progress.first
     val done=progress.second
     val activeLessons=lessons.filter { l -> when(l.key) {
@@ -126,7 +129,10 @@ class MainActivity:ComponentActivity(){
                     "Voce" -> Speak(mix)
                     "Professore" -> ProfessorScreen()
                     "Ripasso" -> ReviewScreen(done.size,(lessons + createEndlessLessons(activeLessons,1000)).distinctBy{it.id}.filter{done.contains(it.id)},onSelect={selected=it})
-                    else -> ProfileScreen(mix,onMixChange={newMix -> scope.launch { ctx.store.edit { p -> p[EGY]=newMix.egy;p[MOR]=newMix.mor;p[ALG]=newMix.alg;p[TUN]=newMix.tun } }})
+                    else -> ProfileScreen(mix,user,
+                        onMixChange={newMix -> scope.launch { ctx.store.edit { p -> p[EGY]=newMix.egy;p[MOR]=newMix.mor;p[ALG]=newMix.alg;p[TUN]=newMix.tun } }},
+                        onSignIn={ scope.launch { try { user=LisanAuth.signIn(ctx) } catch(e:Exception){ Toast.makeText(ctx,"Accesso non riuscito",Toast.LENGTH_SHORT).show() } } },
+                        onSignOut={ LisanAuth.signOut(); user=null })
                 }
             }
         }
@@ -346,7 +352,7 @@ private fun toggleDialect(mix:Mix,key:String,enabled:Boolean):Mix {
     return when(key){"egy"->updated.copy(egy=updated.egy+allocation);"mor"->updated.copy(mor=updated.mor+allocation);"alg"->updated.copy(alg=updated.alg+allocation);else->updated.copy(tun=updated.tun+allocation)}
 }
 
-@Composable private fun ProfileScreen(mix:Mix,onMixChange:(Mix)->Unit){
+@Composable private fun ProfileScreen(mix:Mix,user:FirebaseUser?,onMixChange:(Mix)->Unit,onSignIn:()->Unit,onSignOut:()->Unit){
     val entries=listOf(
         Triple("egy","Arabo egiziano","La parlata del Cairo e dintorni"),
         Triple("mor","Marocchino · Darija","La darija del Marocco"),
@@ -357,6 +363,21 @@ private fun toggleDialect(mix:Mix,key:String,enabled:Boolean):Mix {
     val sumRegional=mix.egy+mix.mor+mix.alg+mix.tun
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
         item { Header("Impostazioni personali","Il tuo arabo.","Decidi tu quali varietà studiare e quanto spazio dare a ciascuna.") }
+        item {
+            Card(colors=CardDefaults.cardColors(containerColor=Paper),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
+                Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                    Text("IL TUO ACCOUNT",color=Teal,fontWeight=FontWeight.Bold,fontSize=11.sp,letterSpacing=1.3.sp)
+                    if(user==null){
+                        Text("Accedi con Google per salvare i tuoi progressi e usare il tutor.",color=Muted,fontSize=14.sp)
+                        Button(onClick=onSignIn,colors=ButtonDefaults.buttonColors(containerColor=Forest),shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()){Text("Accedi con Google",fontWeight=FontWeight.Bold)}
+                    } else {
+                        Text(user.displayName ?: "Utente Google",color=Forest,fontWeight=FontWeight.Bold,fontSize=16.sp)
+                        Text(user.email ?: "",color=Muted,fontSize=13.sp)
+                        OutlinedButton(onClick=onSignOut,shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()){Text("Esci")}
+                    }
+                }
+            }
+        }
         item {
             Card(colors=CardDefaults.cardColors(containerColor=Forest),shape=RoundedCornerShape(20.dp)){
                 Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
