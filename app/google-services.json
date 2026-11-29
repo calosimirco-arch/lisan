@@ -12,7 +12,20 @@
           "package_name": "it.lisan.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "516371360382-16ace12tuaresufo1a918chj3pad81hf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "it.lisan.app",
+            "certificate_hash": "1866f29d512234acc314aa185fd89d229d086e02"
+          }
+        },
+        {
+          "client_id": "516371360382-f5u41rqv4t7b4gucvrcjj8tispnq0tlp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDaTIwPEYOIkprC8fIsKHTNJxpwESRhHzY"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "516371360382-f5u41rqv4t7b4gucvrcjj8tispnq0tlp.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "516371360382-8amgu9o3dqvv3o8mefmgns2khu601i8n.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "it.lisan.app"
+              }
+            }
+          ]
         }
       }
     }
